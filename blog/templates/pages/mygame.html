@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة اصطياد الكرات</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: white;
+        }
+
+        .game-container {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+
+        .game-area {
+            width: 400px;
+            height: 500px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 15px;
+            position: relative;
+            margin: 20px auto;
+            overflow: hidden;
+        }
+
+        .paddle {
+            width: 80px;
+            height: 15px;
+            background: linear-gradient(45deg, #ff6b6b, #feca57);
+            border-radius: 10px;
+            position: absolute;
+            bottom: 20px;
+            transition: left 0.1s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .ball {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            position: absolute;
+            transition: none;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .ball.red { background: radial-gradient(circle, #ff6b6b, #ee5a6f); }
+        .ball.blue { background: radial-gradient(circle, #74b9ff, #0984e3); }
+        .ball.green { background: radial-gradient(circle, #00b894, #00a085); }
+        .ball.yellow { background: radial-gradient(circle, #fdcb6e, #e17055); }
+        .ball.purple { background: radial-gradient(circle, #a29bfe, #6c5ce7); }
+
+        .score {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 10px 0;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .controls {
+            margin: 20px 0;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            background: linear-gradient(45deg, #ff6b6b, #feca57);
+            color: white;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            display: none;
+        }
+
+        .instructions {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .score-animation {
+            animation: bounce 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🎯 لعبة اصطياد الكرات</h1>
+        
+        <div class="instructions">
+            🎮 استخدم الماوس لتحريك المضرب واصطياد الكرات المتساقطة<br>
+            🏆 كل كرة تصطادها = نقطة واحدة<br>
+            ⚠️ إذا فقدت 3 كرات تنتهي اللعبة
+        </div>
+
+        <div class="score">
+            النقاط: <span id="score">0</span> | الأرواح: <span id="lives">3</span>
+        </div>
+
+        <div class="game-area" id="gameArea">
+            <div class="paddle" id="paddle"></div>
+            <div class="game-over" id="gameOver">
+                <h2>انتهت اللعبة!</h2>
+                <p>نقاطك النهائية: <span id="finalScore">0</span></p>
+                <button onclick="startGame()">العب مرة أخرى</button>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button onclick="startGame()">ابدأ اللعبة</button>
+            <button onclick="pauseGame()">إيقاف مؤقت</button>
+        </div>
+    </div>
+
+    <script>
+        let score = 0;
+        let lives = 3;
+        let gameRunning = false;
+        let gamePaused = false;
+        let balls = [];
+        let ballSpeed = 2;
+        let spawnRate = 0.02;
+        let gameLoop;
+
+        const gameArea = document.getElementById('gameArea');
+        const paddle = document.getElementById('paddle');
+        const scoreElement = document.getElementById('score');
+        const livesElement = document.getElementById('lives');
+        const gameOverDiv = document.getElementById('gameOver');
+        const finalScoreElement = document.getElementById('finalScore');
+
+        const colors = ['red', 'blue', 'green', 'yellow', 'purple'];
+        let paddleX = 160; // وسط الشاشة
+
+        // تحريك المضرب بالماوس
+        gameArea.addEventListener('mousemove', (e) => {
+            if (!gameRunning || gamePaused) return;
+            
+            const rect = gameArea.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            paddleX = Math.max(0, Math.min(320, mouseX - 40)); // 40 = نصف عرض المضرب
+            paddle.style.left = paddleX + 'px';
+        });
+
+        // إنشاء كرة جديدة
+        function createBall() {
+            const ball = document.createElement('div');
+            ball.className = 'ball ' + colors[Math.floor(Math.random() * colors.length)];
+            ball.style.left = Math.random() * 375 + 'px'; // 375 = عرض اللعبة - عرض الكرة
+            ball.style.top = '-25px';
+            gameArea.appendChild(ball);
+            
+            balls.push({
+                element: ball,
+                x: parseFloat(ball.style.left),
+                y: -25,
+                speed: ballSpeed + Math.random() * 2
+            });
+        }
+
+        // تحديث الكرات
+        function updateBalls() {
+            for (let i = balls.length - 1; i >= 0; i--) {
+                const ball = balls[i];
+                ball.y += ball.speed;
+                ball.element.style.top = ball.y + 'px';
+
+                // التحقق من الاصطياد
+                if (ball.y >= 460 && ball.y <= 485 && 
+                    ball.x >= paddleX - 20 && ball.x <= paddleX + 100) {
+                    // تم اصطياد الكرة
+                    score++;
+                    scoreElement.textContent = score;
+                    scoreElement.classList.add('score-animation');
+                    setTimeout(() => scoreElement.classList.remove('score-animation'), 300);
+                    
+                    ball.element.remove();
+                    balls.splice(i, 1);
+                    
+                    // زيادة السرعة تدريجياً
+                    if (score % 10 === 0) {
+                        ballSpeed += 0.5;
+                        spawnRate += 0.005;
+                    }
+                }
+                // إذا وصلت الكرة للأسفل
+                else if (ball.y > 500) {
+                    lives--;
+                    livesElement.textContent = lives;
+                    ball.element.remove();
+                    balls.splice(i, 1);
+                    
+                    if (lives <= 0) {
+                        endGame();
+                    }
+                }
+            }
+        }
+
+        // حلقة اللعبة الرئيسية
+        function gameUpdate() {
+            if (!gameRunning || gamePaused) return;
+
+            // إنشاء كرات جديدة
+            if (Math.random() < spawnRate) {
+                createBall();
+            }
+
+            updateBalls();
+        }
+
+        // بدء اللعبة
+        function startGame() {
+            gameRunning = true;
+            gamePaused = false;
+            score = 0;
+            lives = 3;
+            ballSpeed = 2;
+            spawnRate = 0.02;
+            balls = [];
+
+            // مسح الكرات القديمة
+            const oldBalls = gameArea.querySelectorAll('.ball');
+            oldBalls.forEach(ball => ball.remove());
+
+            // إعادة تعيين الواجهة
+            scoreElement.textContent = score;
+            livesElement.textContent = lives;
+            gameOverDiv.style.display = 'none';
+            
+            // وضع المضرب في المنتصف
+            paddleX = 160;
+            paddle.style.left = paddleX + 'px';
+
+            // بدء حلقة اللعبة
+            gameLoop = setInterval(gameUpdate, 16); // 60 FPS تقريباً
+        }
+
+        // إيقاف مؤقت
+        function pauseGame() {
+            if (!gameRunning) return;
+            
+            gamePaused = !gamePaused;
+            if (gamePaused) {
+                clearInterval(gameLoop);
+            } else {
+                gameLoop = setInterval(gameUpdate, 16);
+            }
+        }
+
+        // انتهاء اللعبة
+        function endGame() {
+            gameRunning = false;
+            gamePaused = false;
+            clearInterval(gameLoop);
+            finalScoreElement.textContent = score;
+            gameOverDiv.style.display = 'block';
+        }
+
+        // تحريك المضرب بالكيبورد أيضاً
+        document.addEventListener('keydown', (e) => {
+            if (!gameRunning || gamePaused) return;
+            
+            if (e.key === 'ArrowLeft' && paddleX > 0) {
+                paddleX -= 20;
+                paddle.style.left = paddleX + 'px';
+            } else if (e.key === 'ArrowRight' && paddleX < 320) {
+                paddleX += 20;
+                paddle.style.left = paddleX + 'px';
+            }
+        });
+    </script>
+</body>
+</html>

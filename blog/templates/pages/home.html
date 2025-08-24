@@ -1,0 +1,19 @@
+{% extends 'pages/base.html' %}
+
+{% block title %}Home - My First Website{% endblock %}
+
+{% block content %}
+<h1>🏠 Welcome to My Website!</h1>
+<p>This is my first website using Django</p>
+
+<div style="background: #e8f4fd; padding: 15px; border-radius: 5px; margin: 20px 0;">
+    <h3>What you can do here:</h3>
+    <ul>
+        <li>Browse the content</li>
+        <li>Read about us information</li>
+        <li>Contact us</li>
+    </ul>
+</div>
+
+<p><strong>Date:</strong> {{ today }}</p>
+{% endblock %}
